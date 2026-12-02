@@ -1,0 +1,52 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & test artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Sensitive user data, SQLite databases, backups, and runtime logs
+uploads/*
+!uploads/.gitkeep
+reports/*
+!reports/.gitkeep
+instance/*
+!instance/.gitkeep
+instance/.secret_key
+instance/backups/
+instance/logs/
+logs/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.bak
+*.bak*
+*.log
+
+# Playwright & temporary test artifacts
+playwright-report/
+test-results/
+tests/screenshots/
+tests/_audit_tmp/
+tmp/
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

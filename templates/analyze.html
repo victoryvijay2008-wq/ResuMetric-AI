@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Analyze Resume — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header reveal">
+  <div>
+    <div class="eyebrow">Local NLP Pipeline</div>
+    <h1 class="page-title">Resume <span class="gradient-text">Analyzer</span></h1>
+    <p class="secondary" style="margin:0;max-width:66ch;">
+      Upload your PDF or DOCX resume, pick a target job role, and optionally paste a real job description for precision TF-IDF matching.
+    </p>
+  </div>
+  <a href="{{ url_for('history_page') }}" class="btn btn-secondary btn-sm">View Past Analyses</a>
+</div>
+
+{% if error %}
+  <div class="alert alert-error" style="margin-bottom:1.25rem;">{{ error }}</div>
+{% endif %}
+
+<div class="analyze-grid">
+  <form id="analyzeForm" class="glass-card reveal" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div id="analyzeError" class="alert alert-error" style="display:none;margin-bottom:1.2rem;" role="alert"></div>
+
+    <div class="form-group">
+      <label class="form-label" for="resumeFile">
+        <span>1. Upload Resume (PDF or DOCX)</span>
+        <span class="muted" style="font-weight:500;font-size:0.82rem;">Max {{ max_upload_mb | default(5.0) }} MB</span>
+      </label>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="resumeFile" name="resume" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" required />
+        <div class="dropzone-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        </div>
+        <div style="font-weight:700;font-size:1.02rem;margin-bottom:0.35rem;">Drop your PDF or DOCX here, or click to browse</div>
+        <div id="selectedFileName" class="muted" style="font-size:0.88rem;margin-bottom:0.65rem;">No file chosen yet (PDF or DOCX, max {{ max_upload_mb | default(5.0) }} MB)</div>
+        <div class="chip-wrap" style="justify-content:center;">
+          <span class="chip chip-cyan" style="font-size:0.75rem;">.PDF (PyMuPDF)</span>
+          <span class="chip chip-violet" style="font-size:0.75rem;">.DOCX (python-docx)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="targetRole">
+        <span>2. Target Job Role</span>
+        <span class="muted" style="font-weight:500;font-size:0.82rem;">10 curated profiles</span>
+      </label>
+      <select id="targetRole" name="target_role" class="form-select">
+        {% for role in roles %}
+          <option value="{{ role.id }}" {% if role.id == selected_role %}selected{% endif %}>
+            {{ role.title }} ({{ role.category }})
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="jobDescription">
+        <span>3. Job Description (Optional)</span>
+        <span id="jdCharCount" class="muted mono" style="font-weight:500;font-size:0.8rem;">0 / 20,000 chars</span>
+      </label>
+      <textarea
+        id="jobDescription"
+        name="job_description"
+        class="form-textarea"
+        maxlength="20000"
+        placeholder="Paste a specific job description here for custom TF-IDF + skill gap matching, or leave blank to compare against the selected role's built-in profile..."
+      ></textarea>
+      <div style="display:flex;gap:0.65rem;margin-top:0.65rem;flex-wrap:wrap;">
+        <button type="button" id="loadSampleJd" class="btn btn-secondary btn-sm">Load Sample JD for Role</button>
+        <button type="button" id="clearJd" class="btn btn-secondary btn-sm">Clear JD</button>
+      </div>
+    </div>
+
+    <button type="submit" id="analyzeSubmitBtn" class="btn btn-primary" style="width:100%;padding:0.95rem 1.4rem;font-size:1rem;">
+      Run Local AI Resume Analysis &rarr;
+    </button>
+  </form>
+
+  <aside style="display:flex;flex-direction:column;gap:1.25rem;" class="reveal">
+    <div class="glass-card">
+      <div class="eyebrow" style="margin-bottom:0.65rem;">Selected Role Expectations</div>
+      <div id="rolePreviewBox"></div>
+    </div>
+
+    <div class="glass-card">
+      <h3 style="font-size:1.05rem;">Privacy &amp; Security Guarantees</h3>
+      <ul class="secondary" style="padding-left:1.15rem;margin:0.5rem 0 0;font-size:0.9rem;">
+        <li><strong>Local execution:</strong> Zero external APIs or cloud LLMs.</li>
+        <li><strong>Strict validation:</strong> Verifies PDF/DOCX magic bytes &amp; structure before parsing.</li>
+        <li><strong>Immediate cleanup:</strong> Temporary uploaded files are permanently deleted from <code>uploads/</code> as soon as analysis finishes.</li>
+        <li><strong>Non-executable:</strong> Uploads are never executed or exposed via public URLs.</li>
+      </ul>
+    </div>
+
+    <div class="alert alert-warning" style="font-size:0.86rem;">
+      <strong>ATS Estimate Notice:</strong> The Estimated ATS Compatibility Score evaluates structure, keywords, impact, and parseability transparently. It does not guarantee passing any specific company's proprietary ATS.
+    </div>
+  </aside>
+</div>
+
+<script id="rolesDataJson" type="application/json">{{ roles | tojson }}</script>
+{% endblock %}

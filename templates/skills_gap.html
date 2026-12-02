@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Skills Gap Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+{% if not record %}
+  <div class="glass-card reveal" style="text-align:center;padding:3rem 1.5rem;">
+    <div class="eyebrow">Skills Gap Dashboard</div>
+    <h2>No Analysis Selected Yet</h2>
+    <p class="secondary" style="max-width:52ch;margin:0.5rem auto 1.5rem;">
+      Run a resume analysis first to inspect category-by-category skill coverage, radar charts, and targeted upskilling plans.
+    </p>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Analyze a Resume &rarr;</a>
+  </div>
+{% else %}
+  {% set a = record.analysis %}
+  {% set jm = a.job_match %}
+  {% set gap = jm.category_gap_breakdown %}
+
+  <div class="page-header reveal">
+    <div>
+      <div class="eyebrow">Skills Gap Intelligence</div>
+      <h1 class="page-title">Skills Gap <span class="gradient-text">Dashboard</span></h1>
+      <p class="muted" style="margin:0;">
+        Showing analysis #{{ record.id }} (<strong>{{ record.file_name }}</strong>) for <strong>{{ jm.target_role_title }}</strong>.
+      </p>
+    </div>
+    <div style="display:flex;gap:0.65rem;flex-wrap:wrap;align-items:center;max-width:100%;min-width:0;">
+      {% if history | length > 1 %}
+        <select id="skillsGapSwitcher" class="form-select switcher-select" aria-label="Switch analyzed resume">
+          {% for h in history %}
+            <option value="{{ url_for('skills_gap_detail', analysis_id=h.id) }}" {% if h.id == record.id %}selected{% endif %}>
+              #{{ h.id }} — {{ h.file_name }} ({{ h.target_role_title }})
+            </option>
+          {% endfor %}
+        </select>
+      {% endif %}
+      <a href="{{ url_for('results_detail', analysis_id=record.id) }}" class="btn btn-secondary btn-sm">Full Results</a>
+      <a href="{{ url_for('api_download_report', analysis_id=record.id, format='pdf') }}" class="btn btn-primary btn-sm">Export PDF</a>
+    </div>
+  </div>
+
+  <!-- Summary KPIs -->
+  <section class="grid-4 reveal" style="margin-bottom:1.4rem;">
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Weighted Skill Match</div>
+      <div class="kpi-value gradient-text">{{ jm.skill_match_score }}%</div>
+      <div class="kpi-sub">Target role alignment</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Matched Target Skills</div>
+      <div class="kpi-value" style="color:var(--emerald);">{{ jm.matched_technical_skills | length }}</div>
+      <div class="kpi-sub">Technical requirements met</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Missing Core Skills</div>
+      <div class="kpi-value" style="color:var(--rose);">{{ jm.missing_core_skills | length }}</div>
+      <div class="kpi-sub">Highest priority gaps</div>
+    </div>
+    <div class="glass-card kpi-card">
+      <div class="kpi-label">Bonus Resume Skills</div>
+      <div class="kpi-value" style="color:var(--cyan);">{{ jm.extra_resume_skills | length }}</div>
+      <div class="kpi-sub">Beyond baseline JD</div>
+    </div>
+  </section>
+
+  <!-- Interactive Charts -->
+  <section class="grid-2 reveal" style="margin-bottom:1.5rem;">
+    <div class="glass-card">
+      <h3>Category Readiness Radar</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">Percentage of required role skills covered per technical &amp; soft-skill domain.</p>
+      <div class="chart-box-tall">
+        <canvas id="skillsRadarChart"></canvas>
+      </div>
+    </div>
+    <div class="glass-card">
+      <h3>Matched vs. Missing by Category</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">Exact counts of matched and missing skills across each domain.</p>
+      <div class="chart-box-tall">
+        <canvas id="skillsGapBarChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed Category Matrix -->
+  <section class="glass-card reveal" style="margin-bottom:1.5rem;">
+    <h3>Domain-by-Domain Skill Matrix</h3>
+    <div class="grid-2" style="margin-top:1rem;">
+      {% for category, info in gap.items() %}
+        <div style="padding:1rem;border-radius:14px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.52);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem;">
+            <strong>{{ category }}</strong>
+            <span class="mono" style="font-size:0.86rem;">{{ info.coverage_pct }}%</span>
+          </div>
+          <div class="progress-track" style="margin-bottom:0.75rem;">
+            <div class="progress-fill {{ 'strong' if info.coverage_pct >= 75 else ('moderate' if info.coverage_pct >= 45 else 'needs_work') }}" style="width: {{ info.coverage_pct }}%;"></div>
+          </div>
+          <div class="chip-wrap">
+            {% for s in info.matched %}
+              <span class="chip chip-matched">✓ {{ s }}</span>
+            {% endfor %}
+            {% for s in info.missing %}
+              <span class="chip chip-missing">✕ {{ s }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- Extra skills & Recommended Projects -->
+  <section class="grid-2 reveal">
+    <div class="glass-card">
+      <h3>Additional Skills on Your Resume</h3>
+      <p class="muted" style="font-size:0.86rem;">
+        Skills detected on your resume outside the primary target checklist—useful as differentiators.
+      </p>
+      <div class="chip-wrap" style="margin-top:0.75rem;">
+        {% for s in jm.extra_resume_skills %}
+          <span class="chip chip-cyan">{{ s }}</span>
+        {% else %}
+          <span class="muted">All detected skills align directly with the target role list.</span>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3>Fastest Projects to Close Gaps</h3>
+      <div style="display:flex;flex-direction:column;gap:0.75rem;margin-top:0.75rem;">
+        {% for proj in a.recommendations.projects[:3] %}
+          <div style="padding:0.85rem;border-radius:12px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.5);">
+            <strong>{{ proj.title }}</strong>
+            <div class="muted" style="font-size:0.82rem;margin:0.2rem 0 0.45rem;">
+              Covers: {{ proj.addresses_missing_skills | join(', ') if proj.addresses_missing_skills else 'Portfolio Polish' }}
+            </div>
+            <div class="secondary" style="font-size:0.86rem;">{{ proj.description }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <script id="skillsGapDataJson" type="application/json">{{ gap | tojson }}</script>
+{% endif %}
+{% endblock %}

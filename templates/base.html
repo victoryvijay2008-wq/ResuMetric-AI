@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="csrf-token" content="{{ csrf_token() }}" />
+    <title>{% block title %}{{ app_name }} — Local AI Resume Analyzer{% endblock %}</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2322d3ee'/%3E%3Cstop offset='1' stop-color='%238b5cf6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Segoe UI,Arial,sans-serif' font-weight='800' font-size='18' fill='%23050914'%3ER%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+    <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}" defer></script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}" defer></script>
+  </head>
+  <body>
+    <header class="navbar">
+      <div class="container nav-inner">
+        <a href="{{ url_for('landing') }}" class="brand">
+          <span class="brand-mark">R</span>
+          <span>{{ app_name }}</span>
+          <span class="brand-pill">Local NLP</span>
+        </a>
+
+        <nav class="nav-links" id="navLinks" aria-label="Primary Navigation">
+          <a href="{{ url_for('landing') }}" class="nav-link {% if request.endpoint == 'landing' %}active{% endif %}">Home</a>
+          {% if current_user %}
+            <a href="{{ url_for('analyze_page') }}" class="nav-link {% if request.endpoint == 'analyze_page' %}active{% endif %}">Analyze</a>
+            <a href="{{ url_for('results_latest') }}" class="nav-link {% if request.endpoint in ['results_latest', 'results_detail'] %}active{% endif %}">Results</a>
+            <a href="{{ url_for('skills_gap_latest') }}" class="nav-link {% if request.endpoint in ['skills_gap_latest', 'skills_gap_detail'] %}active{% endif %}">Skills Gap</a>
+            <a href="{{ url_for('history_page') }}" class="nav-link {% if request.endpoint == 'history_page' %}active{% endif %}">
+              History{% if nav_stats.total_analyses %} ({{ nav_stats.total_analyses }}){% endif %}
+            </a>
+          {% endif %}
+          <a href="{{ url_for('about_page') }}" class="nav-link {% if request.endpoint == 'about_page' %}active{% endif %}">About</a>
+          {% if not current_user %}
+            <a href="{{ url_for('login_page') }}" class="nav-link {% if request.endpoint == 'login_page' %}active{% endif %}">Sign In</a>
+          {% else %}
+            <form method="post" action="{{ url_for('logout_action') }}" class="mobile-logout-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="nav-link mobile-logout-btn">Sign Out ({{ current_user.full_name }})</button>
+            </form>
+          {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+          {% if current_user %}
+            <span class="chip chip-cyan nav-user-chip" title="{{ current_user.email }}">{{ current_user.full_name }}</span>
+            <form method="post" action="{{ url_for('logout_action') }}" style="display:inline;margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" class="btn btn-secondary btn-sm">Sign Out</button>
+            </form>
+            <a href="{{ url_for('analyze_page') }}" class="btn btn-primary btn-sm">Analyze Resume</a>
+          {% else %}
+            <a href="{{ url_for('login_page') }}" class="btn btn-secondary btn-sm">Sign In</a>
+            <a href="{{ url_for('register_page') }}" class="btn btn-primary btn-sm">Get Started</a>
+          {% endif %}
+          <button type="button" class="nav-toggle" id="navToggle" aria-expanded="false" aria-label="Toggle Menu">&#9776;</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <div class="container">
+        {% block content %}{% endblock %}
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer-inner">
+        <div>
+          <strong>{{ app_name }}</strong> &middot; 100% Local NLP Pipeline (spaCy + scikit-learn + PyMuPDF + SQLite)
+        </div>
+        <div>
+          Temporary resume uploads are deleted immediately after analysis. Estimated ATS scores are educational heuristics and do not guarantee passing any company's ATS.
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

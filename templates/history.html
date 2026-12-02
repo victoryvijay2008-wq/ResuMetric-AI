@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}Analysis History — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header reveal">
+  <div>
+    <div class="eyebrow">SQLite Persistence</div>
+    <h1 class="page-title">Analysis <span class="gradient-text">History</span></h1>
+    <p class="secondary" style="margin:0;">
+      Track resume iterations, ATS readiness trends, and target role match improvements stored locally in SQLite.
+    </p>
+  </div>
+  <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary btn-sm">+ New Analysis</a>
+    {% if records %}
+      <button type="button" id="openClearHistoryBtn" class="btn btn-danger btn-sm">Clear All History</button>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Stats Strip -->
+<section class="grid-4 reveal" style="margin-bottom:1.4rem;">
+  <div class="glass-card kpi-card">
+    <div class="kpi-label">Total Analyses</div>
+    <div class="kpi-value gradient-text">{{ stats.total_analyses }}</div>
+  </div>
+  <div class="glass-card kpi-card">
+    <div class="kpi-label">Average Est. ATS</div>
+    <div class="kpi-value">{{ stats.avg_ats_score }}</div>
+  </div>
+  <div class="glass-card kpi-card">
+    <div class="kpi-label">Best Est. ATS</div>
+    <div class="kpi-value" style="color:var(--emerald);">{{ stats.best_ats_score }}</div>
+  </div>
+  <div class="glass-card kpi-card">
+    <div class="kpi-label">Average Role Match</div>
+    <div class="kpi-value" style="color:var(--violet-bright);">{{ stats.avg_match_score }}%</div>
+  </div>
+</section>
+
+{% if records %}
+  <!-- Score Trend Chart -->
+  <section class="glass-card reveal" style="margin-bottom:1.4rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:0.8rem;">
+      <h3 style="margin:0;">Score Progression Across Analyses</h3>
+      <form method="get" action="{{ url_for('history_page') }}" style="display:flex;gap:0.5rem;align-items:center;">
+        <select id="historyRoleFilter" name="role" class="form-select" style="padding:0.45rem 0.75rem;font-size:0.86rem;width:auto;" aria-label="Filter history by role">
+          <option value="">All Target Roles</option>
+          {% for role in roles %}
+            <option value="{{ role.id }}" {% if role.id == role_filter %}selected{% endif %}>{{ role.title }}</option>
+          {% endfor %}
+        </select>
+        {% if role_filter %}
+          <a href="{{ url_for('history_page') }}" class="btn btn-secondary btn-sm">Reset</a>
+        {% endif %}
+      </form>
+    </div>
+    <div class="chart-box">
+      <canvas id="historyTrendChart"></canvas>
+    </div>
+  </section>
+
+  <!-- History Table -->
+  <section class="glass-card reveal">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Resume File</th>
+            <th>Target Role</th>
+            <th>Est. ATS</th>
+            <th>Match %</th>
+            <th>TF-IDF</th>
+            <th>Sections</th>
+            <th>Date (UTC)</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="historyTableBody">
+          {% for r in records %}
+            <tr>
+              <td class="mono">#{{ r.id }}</td>
+              <td>
+                <strong>{{ r.file_name }}</strong>
+                <div class="muted" style="font-size:0.78rem;">{{ r.file_type }} &middot; {{ r.word_count }} words</div>
+              </td>
+              <td>
+                {{ r.target_role_title }}
+                {% if r.has_custom_jd %}
+                  <div><span class="chip chip-violet" style="padding:0.1rem 0.45rem;font-size:0.7rem;">Custom JD</span></div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge {{ 'badge-low' if r.ats_score >= 75 else ('badge-medium' if r.ats_score >= 55 else 'badge-high') }}">
+                  {{ r.ats_score }} ({{ r.quality_grade }})
+                </span>
+              </td>
+              <td class="mono">{{ r.match_score }}%</td>
+              <td class="mono">{{ r.tfidf_similarity }}%</td>
+              <td style="font-size:0.8rem;">
+                Exp: {{ '✓' if r.experience_detected else '✕' }} &middot;
+                Edu: {{ '✓' if r.education_detected else '✕' }}
+              </td>
+              <td class="muted" style="font-size:0.82rem;">{{ r.created_at }}</td>
+              <td>
+                <div style="display:flex;gap:0.4rem;flex-wrap:nowrap;white-space:nowrap;">
+                  <a href="{{ url_for('results_detail', analysis_id=r.id) }}" class="btn btn-secondary btn-sm">Results</a>
+                  <a href="{{ url_for('skills_gap_detail', analysis_id=r.id) }}" class="btn btn-secondary btn-sm">Gap</a>
+                  <a href="{{ url_for('api_download_report', analysis_id=r.id, format='pdf') }}" class="btn btn-secondary btn-sm">PDF</a>
+                  <button type="button" class="btn btn-danger btn-sm" data-delete-id="{{ r.id }}">Delete</button>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Clear Confirmation Modal -->
+  <div class="modal-backdrop" id="clearHistoryModal" role="dialog" aria-modal="true" aria-labelledby="clearModalTitle">
+    <div class="glass-card modal-panel">
+      <h3 id="clearModalTitle">Clear All Analysis History?</h3>
+      <p class="secondary" style="font-size:0.92rem;">
+        This removes all saved analysis records from your local SQLite database. This action cannot be undone.
+      </p>
+      <div style="display:flex;justify-content:flex-end;gap:0.75rem;margin-top:1.2rem;">
+        <button type="button" id="cancelClearHistoryBtn" class="btn btn-secondary btn-sm">Cancel</button>
+        <button type="button" id="confirmClearHistoryBtn" class="btn btn-danger btn-sm">Yes, Clear All</button>
+      </div>
+    </div>
+  </div>
+
+  <script id="historyDataJson" type="application/json">{{ records | tojson }}</script>
+{% else %}
+  <div class="glass-card reveal" style="text-align:center;padding:3rem 1.5rem;">
+    <h3>No Analysis Records Found</h3>
+    <p class="secondary" style="margin-bottom:1.3rem;">
+      {% if role_filter %}
+        No analyses match the selected role filter.
+      {% else %}
+        Upload and analyze your first resume to begin tracking scores and skill gaps locally.
+      {% endif %}
+    </p>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Analyze a Resume &rarr;</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-shell reveal">
+  <div class="glass-card">
+    <div class="eyebrow">Private Workspace</div>
+    <h1 style="font-size:1.85rem;">Create Your <span class="gradient-text">Account</span></h1>
+    <p class="secondary" style="font-size:0.93rem;margin-bottom:1.35rem;">
+      Your resume analyses and history are isolated per account and processed 100% locally.
+    </p>
+
+    {% if error %}
+      <div class="alert alert-error" role="alert" style="margin-bottom:1.15rem;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('register_page') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+      <div class="form-group">
+        <label class="form-label" for="regFullName">Full Name</label>
+        <input
+          type="text"
+          id="regFullName"
+          name="full_name"
+          class="form-control"
+          value="{{ form_data.full_name | default('') }}"
+          required
+          minlength="2"
+          maxlength="80"
+          autocomplete="name"
+          placeholder="Alex Rivera"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="regEmail">Email Address</label>
+        <input
+          type="email"
+          id="regEmail"
+          name="email"
+          class="form-control"
+          value="{{ form_data.email | default('') }}"
+          required
+          maxlength="160"
+          autocomplete="email"
+          placeholder="you@example.com"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="regPassword">
+          <span>Password</span>
+          <span class="muted" style="font-size:0.78rem;font-weight:500;">8+ chars, letter &amp; number</span>
+        </label>
+        <input
+          type="password"
+          id="regPassword"
+          name="password"
+          class="form-control"
+          required
+          minlength="8"
+          maxlength="128"
+          autocomplete="new-password"
+          placeholder="Create a strong password"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="regConfirm">Confirm Password</label>
+        <input
+          type="password"
+          id="regConfirm"
+          name="confirm_password"
+          class="form-control"
+          required
+          minlength="8"
+          maxlength="128"
+          autocomplete="new-password"
+          placeholder="Repeat your password"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:0.9rem 1.2rem;">
+        Create Account &rarr;
+      </button>
+    </form>
+
+    <p class="muted" style="font-size:0.88rem;margin:1.25rem 0 0;text-align:center;">
+      Already have an account? <a href="{{ url_for('login_page') }}" style="color:var(--cyan);font-weight:600;">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+{% block title %}Analysis Results — {{ app_name }}{% endblock %}
+
+{% block content %}
+{% if not record %}
+  <div class="glass-card reveal" style="text-align:center;padding:3rem 1.5rem;">
+    <div class="eyebrow">No Results Yet</div>
+    <h2>Analyze Your First Resume</h2>
+    <p class="secondary" style="max-width:52ch;margin:0.5rem auto 1.5rem;">
+      Upload a PDF or DOCX resume to view your transparent ATS readiness breakdown, TF-IDF similarity score, skills gap, and project recommendations.
+    </p>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Go to Resume Analyzer &rarr;</a>
+  </div>
+{% else %}
+  {% set a = record.analysis %}
+  {% set doc = a.document %}
+  {% set jm = a.job_match %}
+  {% set ats = a.ats %}
+  {% set sec = a.sections %}
+  {% set sk = a.skills %}
+  {% set recs = a.recommendations %}
+  {% set se = ats.summary_evaluation %}
+  {% set qr = ats.quality_report %}
+
+  <div class="page-header reveal">
+    <div>
+      <div class="eyebrow">Analysis #{{ record.id }} &bull; {{ record.created_at }}</div>
+      <h1 class="page-title">{{ doc.file_name }} <span class="gradient-text">&rarr; {{ jm.target_role_title }}</span></h1>
+      <p class="muted" style="margin:0;">
+        {{ doc.file_type }} &middot; {{ doc.page_count }} page(s) &middot; {{ doc.word_count }} words &middot;
+        {{ 'Custom Job Description' if jm.has_custom_jd else 'Role Baseline Profile' }} &middot;
+        Engine: <span class="mono">{{ doc.nlp_engine }}</span>
+      </p>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.6rem;">
+      <a href="{{ url_for('skills_gap_detail', analysis_id=record.id) }}" class="btn btn-secondary btn-sm">Skills Gap Dashboard</a>
+      <a href="{{ url_for('api_download_report', analysis_id=record.id, format='pdf') }}" class="btn btn-primary btn-sm">Download PDF Report</a>
+      <a href="{{ url_for('api_download_report', analysis_id=record.id, format='md') }}" class="btn btn-secondary btn-sm">Markdown</a>
+      <a href="{{ url_for('api_download_report', analysis_id=record.id, format='json') }}" class="btn btn-secondary btn-sm">JSON</a>
+    </div>
+  </div>
+
+  <!-- Executive Score Hero + KPI Row -->
+  {% set dash_offset = (314.16 * (1 - (ats.total_score / 100.0))) | round(2) %}
+  <section class="glass-card ats-hero-banner reveal">
+    <div class="score-gauge" aria-label="Estimated ATS Score {{ ats.total_score }} out of 100">
+      <svg viewBox="0 0 120 120">
+        <defs>
+          <linearGradient id="atsGaugeGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#22d3ee" />
+            <stop offset="100%" stop-color="#8b5cf6" />
+          </linearGradient>
+        </defs>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.16)" stroke-width="10" />
+        <circle
+          cx="60" cy="60" r="50" fill="none"
+          stroke="url(#atsGaugeGrad)" stroke-width="10" stroke-linecap="round"
+          stroke-dasharray="314.16" stroke-dashoffset="{{ dash_offset }}"
+        />
+      </svg>
+      <div class="score-gauge-center">
+        <span class="score-gauge-num gradient-text">{{ ats.total_score }}</span>
+        <span class="score-gauge-label">Est. ATS</span>
+      </div>
+    </div>
+    <div class="grid-4" style="width:100%;">
+      <div class="glass-card kpi-card" style="padding:1rem 1.15rem;">
+        <div class="kpi-label">Readiness Grade</div>
+        <div class="kpi-value gradient-text">{{ ats.grade }}</div>
+        <div class="kpi-sub">{{ ats.total_score }} / 100 points</div>
+      </div>
+      <div class="glass-card kpi-card" style="padding:1rem 1.15rem;">
+        <div class="kpi-label">Overall Role Match</div>
+        <div class="kpi-value">{{ jm.overall_match_score }}%</div>
+        <div class="kpi-sub">{{ jm.matched_technical_skills | length }} matched target skills</div>
+      </div>
+      <div class="glass-card kpi-card" style="padding:1rem 1.15rem;">
+        <div class="kpi-label">TF-IDF Cosine Sim.</div>
+        <div class="kpi-value" style="color:var(--cyan);">{{ jm.tfidf_cosine_similarity }}%</div>
+        <div class="kpi-sub">Lexical &amp; bigram overlap</div>
+      </div>
+      <div class="glass-card kpi-card" style="padding:1rem 1.15rem;">
+        <div class="kpi-label">Weighted Skill Match</div>
+        <div class="kpi-value" style="color:var(--violet-bright);">{{ jm.skill_match_score }}%</div>
+        <div class="kpi-sub">Missing core: {{ jm.missing_core_skills | length }}</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Transparent ATS Disclaimer -->
+  <div class="alert alert-warning reveal" style="margin-bottom:1.5rem;">
+    <strong>Transparent Estimate Notice:</strong> {{ ats.disclaimer }}
+  </div>
+
+  <!-- Charts Row -->
+  <section class="grid-2 reveal" style="margin-bottom:1.5rem;">
+    <div class="glass-card">
+      <h3>ATS Scoring Criteria Breakdown</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">Percentage earned per transparent rubric category.</p>
+      <div class="chart-box">
+        <canvas id="atsCriteriaChart"></canvas>
+      </div>
+    </div>
+    <div class="glass-card">
+      <h3>Target Skill Coverage</h3>
+      <p class="muted" style="font-size:0.86rem;margin-bottom:1rem;">Ratio of matched skills vs. missing core and secondary skills.</p>
+      <div class="chart-box">
+        <canvas id="matchCompositionChart"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed ATS Rubric + Summary & Structure -->
+  <section class="grid-2 reveal" style="margin-bottom:1.5rem;">
+    <div class="glass-card">
+      <h3>Transparent Rubric Details</h3>
+      <div style="display:flex;flex-direction:column;gap:1rem;margin-top:0.8rem;">
+        {% for c in ats.criteria %}
+          <div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+              <strong style="font-size:0.93rem;">{{ c.name }}</strong>
+              <span class="mono" style="font-size:0.85rem;">{{ c.earned }} / {{ c.max }} ({{ c.percentage }}%)</span>
+            </div>
+            <div class="progress-track" style="margin-bottom:0.35rem;">
+              <div class="progress-fill {{ c.status }}" style="width: {{ c.percentage }}%;"></div>
+            </div>
+            <div class="muted" style="font-size:0.83rem;">{{ c.detail }}</div>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:1.3rem;">
+      <div class="glass-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <h3 style="margin:0;">Professional Summary Evaluation</h3>
+          <span class="badge badge-{{ se.status if se.present else 'needs_work' }}">
+            {{ se.score }}/{{ se.max_score }} &bull; {{ se.status | replace('_', ' ') | title }}
+          </span>
+        </div>
+        {% if se.excerpt %}
+          <blockquote style="margin:0.85rem 0;padding:0.65rem 0.9rem;border-left:3px solid var(--cyan);background:rgba(7,12,28,0.55);border-radius:8px;font-size:0.86rem;color:var(--text-secondary);">
+            "{{ se.excerpt }}"
+          </blockquote>
+        {% endif %}
+        <ul class="secondary" style="padding-left:1.15rem;margin:0.6rem 0 0;font-size:0.9rem;">
+          {% for fb in se.feedback %}
+            <li>{{ fb }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="glass-card">
+        <h3>Sections &amp; Resume Quality Signals</h3>
+        <div class="chip-wrap" style="margin-bottom:0.9rem;">
+          {% for label, flag in [
+            ('Summary', sec.summary_detected),
+            ('Experience', sec.experience_detected),
+            ('Education', sec.education_detected),
+            ('Skills', sec.skills_detected),
+            ('Projects', sec.projects_detected),
+            ('Certifications', sec.certifications_detected)
+          ] %}
+            <span class="chip {{ 'chip-matched' if flag else 'chip-missing' }}">
+              {{ '✓' if flag else '✕' }} {{ label }}
+            </span>
+          {% endfor %}
+        </div>
+        <div class="grid-2" style="gap:0.75rem;font-size:0.88rem;">
+          <div class="alert" style="padding:0.7rem;">
+            <strong>Quantified Metrics:</strong> {{ qr.quantified_metrics_count }}<br />
+            <strong>Action Verbs:</strong> {{ qr.action_verbs_count }}
+          </div>
+          <div class="alert" style="padding:0.7rem;">
+            <strong>Bullet Lines:</strong> {{ qr.bullet_count }}<br />
+            <strong>Readability:</strong> {{ qr.readability_status }}
+          </div>
+        </div>
+        {% if qr.warnings %}
+          <ul class="muted" style="padding-left:1.15rem;margin:0.75rem 0 0;font-size:0.85rem;">
+            {% for w in qr.warnings %}
+              <li>{{ w }}</li>
+            {% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Extracted Skills & Gap Quick View -->
+  <section class="glass-card reveal" style="margin-bottom:1.5rem;">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.75rem;margin-bottom:1rem;">
+      <div>
+        <h3 style="margin:0;">Extracted Skills &amp; Gap Overview</h3>
+        <p class="muted" style="font-size:0.86rem;margin:0.2rem 0 0;">
+          Detected {{ sk.technical | length }} technical skill(s) and {{ sk.soft | length }} soft skill(s) locally.
+        </p>
+      </div>
+      <a href="{{ url_for('skills_gap_detail', analysis_id=record.id) }}" class="btn btn-secondary btn-sm">Open Interactive Skills Gap Dashboard &rarr;</a>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <h4 style="font-size:0.95rem;color:var(--emerald);">Matched Target Skills ({{ jm.matched_technical_skills | length }})</h4>
+        <div class="chip-wrap" style="margin-bottom:1rem;">
+          {% for s in jm.matched_technical_skills %}
+            <span class="chip chip-matched">{{ s }}</span>
+          {% else %}
+            <span class="muted">No direct target technical skills matched.</span>
+          {% endfor %}
+        </div>
+
+        <h4 style="font-size:0.95rem;color:var(--cyan);">All Detected Technical Skills ({{ sk.technical | length }})</h4>
+        <div class="chip-wrap">
+          {% for s in sk.technical %}
+            <span class="chip chip-cyan">{{ s }}</span>
+          {% else %}
+            <span class="muted">None detected.</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div>
+        <h4 style="font-size:0.95rem;color:var(--rose);">Missing Core Skills ({{ jm.missing_core_skills | length }})</h4>
+        <div class="chip-wrap" style="margin-bottom:1rem;">
+          {% for s in jm.missing_core_skills %}
+            <span class="chip chip-missing">{{ s }}</span>
+          {% else %}
+            <span class="chip chip-matched">All core skills covered!</span>
+          {% endfor %}
+        </div>
+
+        <h4 style="font-size:0.95rem;color:var(--amber);">Missing Secondary Skills ({{ jm.missing_secondary_skills | length }})</h4>
+        <div class="chip-wrap" style="margin-bottom:1rem;">
+          {% for s in jm.missing_secondary_skills %}
+            <span class="chip chip-secondary-missing">{{ s }}</span>
+          {% else %}
+            <span class="muted">No secondary skill gaps flagged.</span>
+          {% endfor %}
+        </div>
+
+        <h4 style="font-size:0.95rem;color:var(--violet-bright);">Soft Skills Detected ({{ sk.soft | length }})</h4>
+        <div class="chip-wrap">
+          {% for s in sk.soft %}
+            <span class="chip chip-violet">{{ s }}</span>
+          {% else %}
+            <span class="muted">Consider highlighting collaboration, communication, and problem-solving in context.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recommendations & Keyword Optimization -->
+  <section class="grid-2 reveal" style="margin-bottom:1.5rem;">
+    <div class="glass-card">
+      <h3>Resume Improvement Recommendations</h3>
+      <div style="display:flex;flex-direction:column;gap:0.85rem;margin-top:0.85rem;">
+        {% for item in recs.improvements %}
+          <div style="padding:0.9rem;border-radius:12px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.5);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.35rem;">
+              <strong>{{ item.title }}</strong>
+              <span class="badge badge-{{ item.priority | lower }}">{{ item.priority }}</span>
+            </div>
+            <p class="secondary" style="margin:0;font-size:0.88rem;">{{ item.detail }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <h3>Keyword Optimization Suggestions</h3>
+      <div style="display:flex;flex-direction:column;gap:0.85rem;margin-top:0.85rem;">
+        {% for kw in recs.keywords %}
+          <div style="padding:0.9rem;border-radius:12px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.5);">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.3rem;">
+              <strong class="mono" style="color:var(--cyan);">{{ kw.keyword }}</strong>
+              <span class="chip" style="padding:0.15rem 0.55rem;font-size:0.75rem;">{{ kw.type }}</span>
+            </div>
+            <div class="muted" style="font-size:0.8rem;margin-bottom:0.25rem;">Recommended Placement: {{ kw.placement }}</div>
+            <p class="secondary" style="margin:0;font-size:0.87rem;">{{ kw.suggestion }}</p>
+          </div>
+        {% else %}
+          <p class="secondary">Your resume already covers the primary keywords for this role.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Project Recommendations -->
+  <section class="glass-card reveal">
+    <h3>Recommended Portfolio Projects to Close Skill Gaps</h3>
+    <p class="muted" style="font-size:0.88rem;margin-bottom:1rem;">
+      Targeted projects ranked by how many missing skills they help you demonstrate authentically.
+    </p>
+    <div class="grid-2">
+      {% for proj in recs.projects %}
+        <div style="padding:1.1rem;border-radius:14px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.55);">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.45rem;">
+            <strong>{{ proj.title }}</strong>
+            <span class="chip chip-violet" style="font-size:0.74rem;">{{ proj.difficulty }}</span>
+          </div>
+          <p class="secondary" style="font-size:0.88rem;margin:0 0 0.7rem;">{{ proj.description }}</p>
+          {% if proj.addresses_missing_skills %}
+            <div style="font-size:0.8rem;color:var(--muted);margin-bottom:0.35rem;">Closes missing skills:</div>
+            <div class="chip-wrap" style="margin-bottom:0.7rem;">
+              {% for ms in proj.addresses_missing_skills %}
+                <span class="chip chip-missing">{{ ms }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <div class="alert alert-info" style="padding:0.6rem 0.8rem;font-size:0.83rem;">
+            <strong>Resume Tip:</strong> {{ proj.resume_bullet_tip }}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <script id="analysisResultJson" type="application/json">{{ a | tojson }}</script>
+{% endif %}
+{% endblock %}

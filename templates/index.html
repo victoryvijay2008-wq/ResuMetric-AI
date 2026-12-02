@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+{% block title %}{{ app_name }} — Local AI Resume &amp; ATS Intelligence{% endblock %}
+
+{% block content %}
+<section class="hero-grid reveal">
+  <div>
+    <div class="eyebrow">100% Local NLP &bull; Zero Paid APIs &bull; Privacy-First</div>
+    <h1 class="hero-title">
+      Optimize Your Resume with <span class="gradient-text">Transparent Local AI</span>
+    </h1>
+    <p class="hero-subtitle">
+      Upload a PDF or DOCX resume to extract technical and soft skills with spaCy, compute TF-IDF &amp; cosine similarity against your target role or custom job description, inspect transparent ATS readiness criteria, and close skill gaps with tailored project ideas.
+    </p>
+    <div class="hero-cta-row">
+      <a href="{{ url_for('analyze_page') }}" class="btn btn-primary">Start Free Local Analysis &rarr;</a>
+      {% if stats.latest_id %}
+        <a href="{{ url_for('results_detail', analysis_id=stats.latest_id) }}" class="btn btn-secondary">View Latest Results</a>
+      {% else %}
+        <a href="{{ url_for('about_page') }}" class="btn btn-secondary">How Local NLP Works</a>
+      {% endif %}
+    </div>
+    <div class="trust-strip">
+      <span class="trust-item"><span class="trust-dot"></span> Offline spaCy + scikit-learn</span>
+      <span class="trust-item"><span class="trust-dot"></span> Temp uploads purged after scan</span>
+      <span class="trust-item"><span class="trust-dot"></span> Export PDF, Markdown &amp; JSON reports</span>
+    </div>
+  </div>
+
+  <div class="glass-card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+      <span class="muted" style="font-size:0.85rem;font-weight:600;">WORKSPACE SNAPSHOT</span>
+      <span class="badge badge-low">Local SQLite Active</span>
+    </div>
+    <div class="grid-2" style="gap:0.9rem;margin-bottom:1rem;">
+      <div class="glass-card kpi-card" style="padding:1rem;">
+        <div class="kpi-label">Analyses Run</div>
+        <div class="kpi-value gradient-text">{{ stats.total_analyses }}</div>
+        <div class="kpi-sub">Stored locally</div>
+      </div>
+      <div class="glass-card kpi-card" style="padding:1rem;">
+        <div class="kpi-label">Best Est. ATS</div>
+        <div class="kpi-value">{{ stats.best_ats_score }}<span style="font-size:0.95rem;color:var(--text-muted);">/100</span></div>
+        <div class="kpi-sub">Avg: {{ stats.avg_ats_score }}</div>
+      </div>
+    </div>
+    <div class="alert alert-info" style="font-size:0.86rem;">
+      <strong>Transparent Scoring Rubric:</strong> Section completeness (25), Role &amp; TF-IDF keyword alignment (30), Quantified impact &amp; action verbs (20), Professional summary (10), and Parseability (15).
+    </div>
+  </div>
+</section>
+
+<section style="margin-bottom:2.5rem;" class="reveal">
+  <div class="pipeline-strip">
+    <div class="pipeline-step">
+      <div class="pipeline-num">1</div>
+      <strong style="display:block;margin-bottom:0.25rem;">Secure Upload</strong>
+      <span class="muted" style="font-size:0.84rem;">PDF &amp; DOCX magic-byte verified and auto-deleted post-scan.</span>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">2</div>
+      <strong style="display:block;margin-bottom:0.25rem;">Local spaCy NLP</strong>
+      <span class="muted" style="font-size:0.84rem;">Section detection, metric parsing, and skill taxonomy matching.</span>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">3</div>
+      <strong style="display:block;margin-bottom:0.25rem;">TF-IDF &amp; ATS Rubric</strong>
+      <span class="muted" style="font-size:0.84rem;">Cosine similarity and transparent 100-point scoring breakdown.</span>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">4</div>
+      <strong style="display:block;margin-bottom:0.25rem;">Gap &amp; Project Plan</strong>
+      <span class="muted" style="font-size:0.84rem;">Actionable edits, interactive charts, and offline PDF/MD/JSON export.</span>
+    </div>
+  </div>
+</section>
+
+<section style="margin-bottom:3rem;" class="reveal">
+  <div class="page-header" style="margin-bottom:1.25rem;">
+    <div>
+      <div class="eyebrow">Core Capabilities</div>
+      <h2>Everything Needed to Tailor Your Next Application</h2>
+    </div>
+  </div>
+  <div class="grid-3">
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      </div>
+      <h3>PDF &amp; DOCX Extraction</h3>
+      <p class="secondary" style="margin:0;">
+        Validates file signatures securely and parses multi-page PDFs (PyMuPDF) and Word tables/paragraphs (python-docx), deleting temporary uploads immediately.
+      </p>
+    </article>
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      </div>
+      <h3>TF-IDF &amp; Cosine Similarity</h3>
+      <p class="secondary" style="margin:0;">
+        Uses spaCy lemmatization and scikit-learn unigram/bigram TF-IDF vectors to measure real textual alignment with your target role or pasted job description.
+      </p>
+    </article>
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </div>
+      <h3>Technical &amp; Soft Skill Gap</h3>
+      <p class="secondary" style="margin:0;">
+        Rule-based PhraseMatcher taxonomy identifies matched skills, missing core skills, missing ecosystem tools, and category readiness charts.
+      </p>
+    </article>
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      </div>
+      <h3>Transparent ATS Rubric</h3>
+      <p class="secondary" style="margin:0;">
+        Inspect exact point breakdowns across contact signals, Experience/Education detection, Summary evaluation, metrics, and formatting—never a black-box number.
+      </p>
+    </article>
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      </div>
+      <h3>Keyword &amp; Project Guidance</h3>
+      <p class="secondary" style="margin:0;">
+        Receive placement-specific keyword suggestions and portfolio project blueprints prioritized around the exact skills missing from your resume.
+      </p>
+    </article>
+    <article class="glass-card interactive">
+      <div class="feature-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </div>
+      <h3>Interactive Dashboards &amp; Export</h3>
+      <p class="secondary" style="margin:0;">
+        Explore offline Chart.js radar, bar, and historical trend visualizations, then download polished PDF, Markdown, or JSON analysis reports.
+      </p>
+    </article>
+  </div>
+</section>
+
+<section class="reveal">
+  <div class="page-header" style="margin-bottom:1.25rem;">
+    <div>
+      <div class="eyebrow">10 Built-In Role Profiles</div>
+      <h2>Choose a Target Role or Paste Any Custom JD</h2>
+    </div>
+    <a href="{{ url_for('analyze_page') }}" class="btn btn-secondary btn-sm">Open Analyzer &rarr;</a>
+  </div>
+  <div class="grid-2">
+    {% for role in roles %}
+      <div class="glass-card interactive role-card">
+        <div>
+          <div class="role-category">{{ role.category }}</div>
+          <h3 style="margin-top:0.25rem;">{{ role.title }}</h3>
+          <p class="muted" style="font-size:0.9rem;margin:0 0 0.85rem;">{{ role.summary }}</p>
+          <div class="chip-wrap">
+            {% for skill in role.core_skills[:6] %}
+              <span class="chip chip-cyan">{{ skill }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div style="margin-top:0.85rem;">
+          <a href="{{ url_for('analyze_page', role=role.id) }}" class="btn btn-secondary btn-sm">Analyze for {{ role.title }} &rarr;</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

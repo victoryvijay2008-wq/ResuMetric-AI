@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}About &amp; Architecture — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header reveal">
+  <div>
+    <div class="eyebrow">Architecture &amp; Methodology</div>
+    <h1 class="page-title">How <span class="gradient-text">{{ app_name }}</span> Works Locally</h1>
+    <p class="secondary" style="margin:0;max-width:68ch;">
+      Every step of parsing, preprocessing, skill extraction, TF-IDF vectorization, ATS scoring, and PDF report generation runs 100% locally on your machine with open-source Python libraries.
+    </p>
+  </div>
+  <a href="{{ url_for('analyze_page') }}" class="btn btn-primary btn-sm">Analyze a Resume &rarr;</a>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.5rem;">
+  <div class="glass-card reveal">
+    <h3>Local NLP &amp; Matching Pipeline</h3>
+    <ol class="secondary" style="padding-left:1.2rem;margin:0.6rem 0 0;display:flex;flex-direction:column;gap:0.55rem;">
+      <li><strong>Secure Document Parsing:</strong> Validates file extensions, byte signatures, and zip integrity, then extracts text using PyMuPDF (PDF) or python-docx (DOCX paragraphs &amp; tables).</li>
+      <li><strong>spaCy Text Preprocessing:</strong> Normalizes bullet points and technical tokens (like <code>C++</code>, <code>C#</code>, <code>Node.js</code>, <code>CI/CD</code>), lemmatizes text, removes stopwords, and detects sections (Summary, Experience, Education, Skills, Projects, Certifications).</li>
+      <li><strong>Rule-Based + PhraseMatcher Skill Extraction:</strong> Maps synonyms and canonical skill names across technical categories and soft skills.</li>
+      <li><strong>TF-IDF &amp; Cosine Similarity:</strong> Computes unigram/bigram TF-IDF similarity with scikit-learn between your preprocessed resume and either the selected role baseline or your custom job description.</li>
+      <li><strong>Transparent Heuristic ATS Scoring:</strong> Breaks down readiness across 5 explicit criteria totaling 100 points, then creates targeted improvement, keyword, and portfolio project recommendations.</li>
+    </ol>
+  </div>
+
+  <div class="glass-card reveal">
+    <h3>Security, Privacy &amp; Honesty</h3>
+    <ul class="secondary" style="padding-left:1.2rem;margin:0.6rem 0 0;display:flex;flex-direction:column;gap:0.55rem;">
+      <li><strong>No Paid APIs, Keys, or CDNs:</strong> Works 100% offline once Python dependencies and <code>en_core_web_sm</code> are installed—even Chart.js is bundled locally.</li>
+      <li><strong>Immediate Upload Deletion:</strong> Uploaded files are saved with UUID-prefixed secure filenames inside <code>uploads/</code> during extraction and deleted right after analysis in a <code>finally</code> block.</li>
+      <li><strong>Path Traversal &amp; Size Guards:</strong> Enforces a 5 MB upload ceiling, zip-bomb decompression limits for DOCX, and strict directory containment checks.</li>
+      <li><strong>Local SQLite History:</strong> Stores structured analysis summaries in <code>instance/resume_analyzer.db</code> so you can track improvements over time or delete records anytime.</li>
+    </ul>
+    <div class="alert alert-warning" style="margin-top:1rem;font-size:0.88rem;">
+      <strong>ATS Disclaimer:</strong> Real employer ATS platforms vary widely (Workday, Greenhouse, Lever, Taleo, iCIMS) and often rely on recruiter filters. Our score is an educational readiness estimate—never a guarantee of passing a company's ATS.
+    </div>
+  </div>
+</div>
+
+<div class="glass-card reveal">
+  <h3>Supported Target Job Roles</h3>
+  <div class="grid-2" style="margin-top:1rem;">
+    {% for role in roles %}
+      <div style="padding:0.9rem;border-radius:12px;border:1px solid var(--border-glass);background:rgba(7,12,28,0.5);">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;">
+          <strong>{{ role.title }}</strong>
+          <span class="role-category">{{ role.category }}</span>
+        </div>
+        <p class="muted" style="font-size:0.86rem;margin:0.35rem 0 0.6rem;">{{ role.summary }}</p>
+        <div class="chip-wrap">
+          {% for skill in role.core_skills[:5] %}
+            <span class="chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

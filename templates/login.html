@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Sign In — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-shell reveal">
+  <div class="glass-card">
+    <div class="eyebrow">Account Security</div>
+    <h1 style="font-size:1.85rem;">Sign In to <span class="gradient-text">{{ app_name }}</span></h1>
+    <p class="secondary" style="font-size:0.93rem;margin-bottom:1.35rem;">
+      Access your private resume analyses, skills gap dashboards, and downloadable reports.
+    </p>
+
+    {% if error %}
+      <div class="alert alert-error" role="alert" style="margin-bottom:1.15rem;">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login_page') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      {% if next_url %}
+        <input type="hidden" name="next" value="{{ next_url }}" />
+      {% endif %}
+
+      <div class="form-group">
+        <label class="form-label" for="loginEmail">Email Address</label>
+        <input
+          type="email"
+          id="loginEmail"
+          name="email"
+          class="form-control"
+          value="{{ email | default('') }}"
+          required
+          autocomplete="email"
+          placeholder="you@example.com"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="loginPassword">Password</label>
+        <input
+          type="password"
+          id="loginPassword"
+          name="password"
+          class="form-control"
+          required
+          autocomplete="current-password"
+          placeholder="Enter your password"
+        />
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="width:100%;padding:0.9rem 1.2rem;">
+        Sign In &rarr;
+      </button>
+    </form>
+
+    <p class="muted" style="font-size:0.88rem;margin:1.25rem 0 0;text-align:center;">
+      New here? <a href="{{ url_for('register_page') }}" style="color:var(--cyan);font-weight:600;">Create a private account</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
