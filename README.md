@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ResuMetric AI — Local AI Resume Analyzer & ATS Readiness Platform
 
 **ResuMetric AI** is a privacy-first, 100% local AI Resume Analyzer built with **Python, Flask, SQLite (WAL mode), spaCy, scikit-learn, PyMuPDF, python-docx, Argon2id, and vendored Chart.js**. It runs completely offline after installation—requiring **no paid APIs, no API keys, and no external cloud AI services or CDNs**.
@@ -96,3 +97,7 @@ See [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) for a walkthrough script and [doc
 - **Reverse Proxy Required for Public Deployment:** Run Waitress (`wsgi.py`) strictly on `127.0.0.1` behind an HTTPS reverse proxy (Nginx/Caddy/IIS) with `AI_RESUME_ANALYZER_ENV=production`, a strong `AI_RESUME_ANALYZER_SECRET`, and `AI_RESUME_ANALYZER_TRUSTED_PROXIES=1`.
 - **Single-Process Rate Limiting & SQLite Scaling:** In-memory rate limits reset on restart and apply per process; high-concurrency multi-host deployments should adopt Redis-backed rate limiting and PostgreSQL.
 - **No Built-In Email Reset:** Self-service password resets and email verification are omitted to avoid external SMTP/cloud dependencies.
+=======
+# ResuMetric-AI
+Local NLP-Powered AI Resume Analyzer
+>>>>>>> 4d0afc7dfbc593e1cffbd9afeb1f261632f3f814
